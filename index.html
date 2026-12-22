@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>업무보고</title>
+  <meta name="description" content="직원별로 일일 업무보고를 날짜별로 저장하고 검색하는 메모장">
+  <meta name="theme-color" content="#18222f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="업무보고">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <button type="button" id="btnSidebar" class="bar-btn" aria-controls="sidebar" aria-expanded="true">목록</button>
+      <h1 class="topbar-title">업무보고</h1>
+      <button type="button" id="btnSearch" class="bar-btn">검색</button>
+      <button type="button" id="btnBackup" class="bar-btn">백업</button>
+    </header>
+
+    <div id="banner" class="banner" hidden>
+      <span>백업하지 않은 변경이 7일 넘게 있습니다</span>
+      <button type="button" id="btnBannerBackup" class="banner-btn">백업</button>
+    </div>
+
+    <div class="panes">
+      <nav id="sidebar" class="sidebar" aria-label="직원 목록">
+        <ul id="employeeList" class="tabs"></ul>
+        <button type="button" id="btnAddEmployee" class="tab-add">+ 직원</button>
+      </nav>
+      <main id="main" class="page"></main>
+    </div>
+  </div>
+
+  <div id="fatal" class="fatal" hidden>
+    <h1>업무보고를 열 수 없습니다</h1>
+    <p id="fatalMessage"></p>
+    <button type="button" id="btnReload" class="btn btn-primary">다시 열기</button>
+  </div>
+
+  <!-- 메모 쓰기·수정 -->
+  <dialog id="dlgMemo" class="screen" aria-labelledby="memoTitle">
+    <form id="memoForm" class="screen-form" novalidate>
+      <header class="screen-head">
+        <button type="button" id="btnMemoClose" class="bar-btn">닫기</button>
+        <h2 id="memoTitle" class="screen-title">메모 쓰기</h2>
+        <button type="submit" id="btnMemoSave" class="bar-btn bar-btn-strong">저장</button>
+      </header>
+      <div class="screen-body">
+        <label class="field">
+          <span class="field-label">날짜</span>
+          <input type="date" id="memoDate" class="input" required>
+        </label>
+        <div class="field field-grow">
+          <div class="field-row">
+            <label class="field-label" for="memoText">보고 내용</label>
+            <button type="button" id="btnPaste" class="btn btn-small">붙여넣기</button>
+          </div>
+          <textarea id="memoText" class="input textarea" placeholder="카카오톡에서 복사한 메시지를 붙여넣으세요" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        </div>
+        <p id="memoError" class="form-message" role="alert" hidden></p>
+        <button type="button" id="btnMemoDelete" class="btn btn-danger-text" hidden>이 메모 삭제</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 검색 -->
+  <dialog id="dlgSearch" class="screen" aria-labelledby="searchTitle">
+    <div class="screen-form">
+      <header class="screen-head">
+        <button type="button" id="btnSearchClose" class="bar-btn">닫기</button>
+        <h2 id="searchTitle" class="screen-title">검색</h2>
+        <span class="bar-spacer" aria-hidden="true"></span>
+      </header>
+      <div class="search-controls">
+        <input type="search" id="searchInput" class="input" placeholder="찾을 업무 내용" aria-label="검색어" autocomplete="off" autocapitalize="off" enterkeyhint="search">
+        <select id="searchScope" class="input" aria-label="검색 범위"></select>
+      </div>
+      <p id="searchCount" class="search-count" aria-live="polite" hidden></p>
+      <div class="screen-body screen-body-flush">
+        <p id="searchEmpty" class="empty" hidden></p>
+        <ol id="searchResults" class="results"></ol>
+        <button type="button" id="btnSearchMore" class="btn btn-block" hidden>결과 더 보기</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 백업 -->
+  <dialog id="dlgBackup" class="sheet" aria-labelledby="backupTitle">
+    <h2 id="backupTitle" class="sheet-title">백업</h2>
+    <p id="backupStatus" class="sheet-text"></p>
+
+    <div id="backupStepExport">
+      <p id="backupSummary" class="sheet-text"></p>
+      <div class="sheet-actions">
+        <button type="button" id="btnBackupShare" class="btn btn-primary" hidden>백업 파일 보내기</button>
+        <button type="button" id="btnBackupDownload" class="btn">백업 파일 저장</button>
+        <button type="button" id="btnBackupImport" class="btn">백업 파일 가져오기</button>
+      </div>
+      <input type="file" id="backupFile" accept=".json,application/json" hidden>
+    </div>
+
+    <div id="backupStepKeep" hidden>
+      <p class="sheet-text sheet-question">백업 파일을 보관했나요?</p>
+      <p class="sheet-text">카카오톡 나에게 보내기나 드라이브처럼 폰 밖에도 남는 곳에 두어야 폰을 바꿔도 되살릴 수 있습니다.</p>
+      <div class="sheet-actions">
+        <button type="button" id="btnBackupKept" class="btn btn-primary">보관했음</button>
+        <button type="button" id="btnBackupNotYet" class="btn">아직</button>
+      </div>
+    </div>
+
+    <p id="backupMessage" class="form-message" role="status" hidden></p>
+    <button type="button" id="btnBackupClose" class="btn btn-block sheet-close">닫기</button>
+  </dialog>
+
+  <!-- 직원 추가·이름 변경 -->
+  <dialog id="dlgName" class="sheet" aria-labelledby="nameTitle">
+    <form id="nameForm" novalidate>
+      <h2 id="nameTitle" class="sheet-title">직원 추가</h2>
+      <input type="text" id="nameInput" class="input" maxlength="30" placeholder="이름" aria-label="직원 이름" autocomplete="off">
+      <p id="nameError" class="form-message" role="alert" hidden></p>
+      <div class="sheet-actions sheet-actions-row">
+        <button type="button" id="btnNameCancel" class="btn">취소</button>
+        <button type="submit" class="btn btn-primary">저장</button>
+      </div>
+      <button type="button" id="btnEmployeeDelete" class="btn btn-danger-text" hidden>이 직원 삭제</button>
+    </form>
+  </dialog>
+
+  <!-- 확인 -->
+  <dialog id="dlgConfirm" class="sheet" aria-labelledby="confirmMessage">
+    <p id="confirmMessage" class="sheet-text sheet-question"></p>
+    <div class="sheet-actions sheet-actions-row">
+      <button type="button" id="btnConfirmCancel" class="btn">취소</button>
+      <button type="button" id="btnConfirmOk" class="btn btn-primary">확인</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

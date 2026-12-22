@@ -1,0 +1,12 @@
+{
+  "name": "work-report",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "직원별 일일 업무보고 메모 앱 (폰 홈 화면 앱)",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "node tools/serve.mjs",
+    "icons": "node tools/make-icons.mjs"
+  }
+}
