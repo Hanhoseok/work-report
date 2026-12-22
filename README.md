@@ -57,7 +57,7 @@ npm run icons     # 아이콘 다시 만들기
 ```
 
 앱 파일(`index.html`, `css/`, `js/`, `icons/`, `manifest.webmanifest`)을 고치면 `sw.js`의 캐시 버전
-(`work-report-v1`)을 올려야 이미 설치한 폰에 새 파일이 내려간다.
+(지금 `work-report-v2`)을 올려야 이미 설치한 폰에 새 파일이 내려간다.
 
 | 파일 | 역할 |
 |---|---|

@@ -324,7 +324,7 @@ function renderMain() {
 }
 
 function renderEntry(memo) {
-  const [, , day] = memo.date.split('-');
+  const [, month, day] = memo.date.split('-');
   const label = formatDay(memo.date);
   const weekday = label.slice(label.indexOf('(') + 1, -1);
   const text = el('div', { class: 'entry-text' });
@@ -336,12 +336,13 @@ function renderEntry(memo) {
   return el(
     'li',
     { class: 'entry' },
-    el(
-      'time',
-      { class: 'entry-date', dateTime: memo.date, 'aria-label': `${memo.date} ${weekday}요일` },
-      el('span', { class: 'entry-day', text: String(Number(day)) }),
-      el('span', { class: 'entry-weekday', text: weekday }),
-    ),
+    // 연도는 바로 위 월 제목에 있으므로 칩에는 월·일·요일만 적는다. data-dow는 주말 색에 쓴다.
+    el('time', {
+      class: 'entry-date',
+      dateTime: memo.date,
+      'data-dow': String('일월화수목금토'.indexOf(weekday)),
+      text: `${Number(month)}월 ${Number(day)}일 ${weekday}요일`,
+    }),
     el(
       'div',
       { class: 'entry-body' },

@@ -1,15 +1,14 @@
 // 앱 아이콘 PNG를 만든다. 의존성 없음.
 // 사용: node tools/make-icons.mjs
-// 그림: 남색 바탕 위 흰 기록지, 글줄 세 개 중 하나에 형광펜.
+// 그림: 노란 바탕 위 흰 말풍선, 그 안에 글줄 세 개.
 import { deflateSync, crc32 } from 'node:zlib';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-const INK = [0x18, 0x22, 0x2f];
+const INK = [0x1f, 0x29, 0x33];
 const PAPER = [0xff, 0xff, 0xff];
-const LINE = [0xb9, 0xc3, 0xcf];
-const MARK = [0xff, 0xe5, 0x66];
-const ACCENT = [0x1f, 0x4e, 0x8c];
+const LINE = [0xc3, 0xcc, 0xd6];
+const ACCENT = [0xff, 0xd4, 0x3b];
 
 // 모든 좌표는 0~1. 둥근 사각형 안이면 true.
 function inRoundRect(x, y, left, top, right, bottom, radius) {
@@ -24,15 +23,21 @@ function colorAt(x, y, { rounded, scale }) {
   if (rounded && !inRoundRect(x, y, 0, 0, 1, 1, 0.22)) return null;
   const u = (x - 0.5) / scale + 0.5;
   const v = (y - 0.5) / scale + 0.5;
-  if (inRoundRect(u, v, 0.24, 0.17, 0.76, 0.83, 0.05)) {
-    if (inRoundRect(u, v, 0.24, 0.17, 0.3, 0.83, 0.0)) return ACCENT;
-    if (inRoundRect(u, v, 0.36, 0.3, 0.68, 0.36, 0.02)) return LINE;
-    if (inRoundRect(u, v, 0.37, 0.475, 0.6, 0.525, 0.02)) return INK;
-    if (inRoundRect(u, v, 0.345, 0.44, 0.695, 0.56, 0.02)) return MARK;
-    if (inRoundRect(u, v, 0.36, 0.64, 0.56, 0.7, 0.02)) return LINE;
-    return PAPER;
-  }
-  return INK;
+  if (inRoundRect(u, v, 0.31, 0.37, 0.69, 0.43, 0.03)) return INK;
+  if (inRoundRect(u, v, 0.31, 0.49, 0.62, 0.55, 0.03)) return LINE;
+  if (inRoundRect(u, v, 0.31, 0.61, 0.5, 0.67, 0.03)) return LINE;
+  if (inRoundRect(u, v, 0.2, 0.26, 0.8, 0.78, 0.11) || inTail(u, v)) return PAPER;
+  return ACCENT;
+}
+
+// 말풍선 왼쪽 위 꼬리: (0.2, 0.2)에서 풍선 윗변과 왼쪽 변으로 이어지는 삼각형.
+function inTail(u, v) {
+  const [ax, ay, bx, by, cx, cy] = [0.2, 0.2, 0.4, 0.3, 0.2, 0.42];
+  const side = (px, py, qx, qy) => (qx - px) * (v - py) - (qy - py) * (u - px);
+  const d1 = side(ax, ay, bx, by);
+  const d2 = side(bx, by, cx, cy);
+  const d3 = side(cx, cy, ax, ay);
+  return (d1 >= 0 && d2 >= 0 && d3 >= 0) || (d1 <= 0 && d2 <= 0 && d3 <= 0);
 }
 
 function render(size, options) {

@@ -1,7 +1,7 @@
 // 앱 파일을 폰에 저장해 두어 인터넷 없이도 열리게 한다.
 // 앱 파일을 고치면 아래 버전을 올려야 폰에 새 파일이 내려간다.
 const CACHE_PREFIX = 'work-report-';
-const CACHE = `${CACHE_PREFIX}v1`;
+const CACHE = `${CACHE_PREFIX}v2`;
 
 const ASSETS = [
   './',
